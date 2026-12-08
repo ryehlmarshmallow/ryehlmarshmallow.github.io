@@ -1,0 +1,20 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Source workbooks: the generated JSON is the distributed dataset
+*.xlsx
+*.xls
+*.xlsm
+
+# Editor and operating-system files
+.DS_Store
+.idea/
+.vscode/

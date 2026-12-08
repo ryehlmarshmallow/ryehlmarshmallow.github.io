@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HSK 3.0 — Ôn từ vựng và luyện viết</title>
+  <meta name="description" content="Ôn từ vựng HSK 3.0 theo cấp độ và bài học, kèm luyện viết theo thứ tự nét.">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f5f1e8">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif+SC:wght@400;500;600&family=Noto+Serif:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js" integrity="sha384-xd6VpwMU5AxPFzG/nyhXrW70SSR2usiUNV8RrA0wlOjYlCrZyzZC6JiR/mT51pm2" crossorigin="anonymous"></script>
+  <script defer src="assets/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="HSK 3.0 — Ôn từ vựng">
+        <span class="brand-mark" aria-hidden="true">汉</span>
+        <span class="brand-text">
+          <span class="brand-title">HSK 3.0</span>
+          <span class="brand-subtitle">Ôn từ vựng</span>
+        </span>
+      </a>
+      <nav class="mode-nav" aria-label="Chế độ học">
+        <button type="button" class="mode-tab is-active" id="tab-flashcards" data-mode="flashcards" aria-pressed="true">Ôn từ</button>
+        <button type="button" class="mode-tab" id="tab-writing" data-mode="writing" aria-pressed="false">Luyện viết</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="shell">
+    <section class="loading-panel" id="loading-panel" aria-live="polite">
+      <p class="eyebrow">HSK 3.0</p>
+      <p class="loading-text">Đang tải dữ liệu từ vựng…</p>
+    </section>
+
+    <section class="error-panel" id="error-panel" hidden>
+      <p class="eyebrow">Lỗi tải dữ liệu</p>
+      <h1>Không tải được dữ liệu từ vựng</h1>
+      <p>Trang cần tệp <code>data/hsk-vocabulary.json</code>. Nếu bạn mở trực tiếp bằng <code>file://</code>, hãy chạy một máy chủ tĩnh rồi mở lại trang.</p>
+      <pre><code>python3 -m http.server 8000</code></pre>
+      <p>Sau đó mở <code>http://localhost:8000</code>.</p>
+      <button type="button" class="btn btn-primary" id="btn-reload">Thử lại</button>
+    </section>
+
+    <section class="setup" id="setup-panel" hidden aria-labelledby="setup-title">
+      <div class="setup-intro">
+        <p class="eyebrow">Thiết lập phiên học</p>
+        <h1 id="setup-title">Ôn từ vựng HSK 3.0</h1>
+        <p class="lede">Chọn cấp độ và phạm vi bài học. Danh sách từ được xáo trộn mỗi lần bắt đầu, và những từ chưa nhớ sẽ được đưa về cuối hàng đợi để học lại.</p>
+      </div>
+
+      <form class="setup-form" id="setup-form" novalidate>
+        <div class="setup-grid">
+          <fieldset class="field">
+            <legend class="field-label">Cấp độ</legend>
+            <div class="segmented" id="level-options" role="group" aria-label="Cấp độ HSK"></div>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend class="field-label">Phạm vi bài</legend>
+            <div class="segmented" id="scope-options" role="group" aria-label="Phạm vi bài học">
+              <button type="button" class="seg" data-scope="all" aria-pressed="true">Tất cả</button>
+              <button type="button" class="seg" data-scope="single" aria-pressed="false">Một bài</button>
+              <button type="button" class="seg" data-scope="cumulative" aria-pressed="false">Từ đầu đến bài</button>
+            </div>
+            <div class="scope-detail" id="scope-detail"></div>
+          </fieldset>
+        </div>
+
+        <div class="setup-grid setup-grid-secondary">
+          <fieldset class="field" data-mode-field="flashcards">
+            <legend class="field-label">Mặt trước thẻ</legend>
+            <div class="segmented" id="front-options" role="group" aria-label="Mặt trước thẻ">
+              <button type="button" class="seg" data-front="hanzi" aria-pressed="true">Hán tự</button>
+              <button type="button" class="seg" data-front="pinyin" aria-pressed="false">Pinyin</button>
+              <button type="button" class="seg" data-front="meaning" aria-pressed="false">Nghĩa</button>
+              <button type="button" class="seg" data-front="random" aria-pressed="false">Ngẫu nhiên</button>
+            </div>
+            <p class="field-note">Mặt trước hiển thị một thông tin; hai thông tin còn lại hiện sau khi bạn nhấn “Hiện đáp án”.</p>
+          </fieldset>
+
+          <fieldset class="field" data-mode-field="writing" hidden>
+            <legend class="field-label">Thông tin hiển thị</legend>
+            <div class="segmented" id="writing-display-options" role="group" aria-label="Thông tin hiển thị khi luyện viết">
+              <button type="button" class="seg" data-display="full" aria-pressed="true">Đầy đủ</button>
+              <button type="button" class="seg" data-display="meaning" aria-pressed="false">Chỉ nghĩa</button>
+              <button type="button" class="seg" data-display="pinyin" aria-pressed="false">Chỉ pinyin</button>
+            </div>
+            <p class="field-note">Viết lại hán tự theo đúng thứ tự nét. Chế độ “Chỉ nghĩa” và “Chỉ pinyin” buộc bạn nhớ mặt chữ.</p>
+          </fieldset>
+        </div>
+
+        <div class="setup-action">
+          <div class="selection-summary" aria-live="polite">
+            <p class="summary-count" id="selection-count">0 từ</p>
+            <p class="summary-detail" id="selection-detail"></p>
+          </div>
+          <button class="btn btn-primary btn-start" type="submit" id="btn-start">Bắt đầu ôn từ</button>
+        </div>
+      </form>
+
+      <div class="progress-note">
+        <p id="saved-progress-text">Tiến độ được lưu trên trình duyệt này.</p>
+        <button type="button" class="link-button" id="btn-reset-progress" hidden>Xóa toàn bộ tiến độ</button>
+      </div>
+    </section>
+
+    <section class="session" id="session" hidden aria-labelledby="session-level">
+      <div class="session-bar">
+        <div class="session-context">
+          <span class="chip chip-level" id="session-level">HSK 1</span>
+          <span class="chip" id="session-scope">Bài 1–15</span>
+          <span class="chip chip-muted" id="session-mode">Ôn từ</span>
+        </div>
+        <button type="button" class="btn btn-quiet" id="btn-exit">Kết thúc</button>
+      </div>
+
+      <div class="session-progress">
+        <div class="progress-head">
+          <span id="progress-known">Đã nhớ 0/317</span>
+          <span id="progress-detail">Còn 317 từ</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-labelledby="progress-known" aria-valuemin="0" aria-valuemax="317" aria-valuenow="0" id="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <article class="study-card" id="flashcard-panel" tabindex="-1" aria-label="Thẻ từ vựng">
+        <div class="card-top">
+          <span class="lesson-tag" id="card-lesson">Bài 1</span>
+          <span class="card-position" id="card-position">Lượt 1</span>
+        </div>
+        <div class="card-stage">
+          <p class="front-label" id="front-label">Hán tự</p>
+          <div class="front-value" id="front-value"></div>
+        </div>
+        <div class="reveal" id="reveal-panel" hidden>
+          <dl class="answer-list" id="answer-list"></dl>
+          <p class="example" id="card-example" hidden></p>
+        </div>
+        <div class="card-floor">
+          <div class="reveal-controls" id="reveal-controls">
+            <button type="button" class="btn btn-primary" id="btn-reveal">Hiện đáp án</button>
+            <p class="kbd-hint">Nhấn <kbd>phím cách</kbd> để hiện đáp án</p>
+          </div>
+          <div class="rating-controls" id="rating-controls" hidden>
+            <button type="button" class="btn btn-outline" id="btn-again">Chưa nhớ</button>
+            <button type="button" class="btn btn-solid" id="btn-known">Đã nhớ</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="study-card writing-card" id="writing-panel" tabindex="-1" aria-label="Luyện viết từ vựng" hidden>
+        <div class="card-top">
+          <span class="lesson-tag" id="writing-lesson">Bài 1</span>
+          <span class="card-position" id="writing-position">Lượt 1</span>
+        </div>
+        <div class="writing-body">
+          <div class="writing-prompt" id="writing-prompt"></div>
+          <div class="writer-area">
+            <div class="writer-boxes" id="writer-boxes"></div>
+            <p class="writer-status" id="writer-status">Chuẩn bị luyện viết…</p>
+          </div>
+        </div>
+        <div class="writing-controls">
+          <button type="button" class="btn btn-outline" id="btn-show-strokes">Xem thứ tự nét</button>
+          <button type="button" class="btn btn-quiet" id="btn-outline-toggle">Ẩn nét mờ</button>
+          <button type="button" class="btn btn-quiet" id="btn-retry">Viết lại</button>
+        </div>
+        <div class="writing-next">
+          <button type="button" class="btn btn-outline" id="btn-writing-again">Chưa nhớ</button>
+          <button type="button" class="btn btn-solid" id="btn-writing-next" disabled>Từ tiếp theo</button>
+        </div>
+        <p class="kbd-hint">Dùng chuột hoặc ngón tay để viết từng nét. Nút “Từ tiếp theo” mở sau khi viết xong hoặc sau khi xem thứ tự nét.</p>
+      </article>
+
+      <div class="completion" id="completion-panel" hidden tabindex="-1">
+        <p class="eyebrow" id="completion-eyebrow">Hoàn thành phiên học</p>
+        <h2 id="completion-title">Đã ôn xong toàn bộ từ</h2>
+        <p class="completion-lede" id="completion-lede"></p>
+        <dl class="completion-stats" id="completion-stats"></dl>
+        <div class="completion-actions">
+          <button type="button" class="btn btn-primary" id="btn-restart-session">Học lại phạm vi này</button>
+          <button type="button" class="btn btn-outline" id="btn-back-setup">Chọn phạm vi khác</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="visually-hidden" id="sr-status" role="status" aria-live="polite"></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p>HSK 3.0 · Từ vựng và luyện viết</p>
+      <p><span id="footer-count">0</span> từ · Cấp độ 1–3</p>
+      <p>Luyện viết với <a href="https://hanziwriter.org/" rel="noopener">Hanzi Writer</a></p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

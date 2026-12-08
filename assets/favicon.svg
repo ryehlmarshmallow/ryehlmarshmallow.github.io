@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="HSK 3.0">
+  <rect width="64" height="64" rx="4" fill="#8b2f2b"/>
+  <rect x="3.5" y="3.5" width="57" height="57" rx="2" fill="none" stroke="#fffdf8" stroke-opacity="0.36"/>
+  <text x="32" y="46" text-anchor="middle" font-family="'Noto Serif SC','Songti SC','SimSun',serif" font-size="42" fill="#fffdf8">汉</text>
+</svg>

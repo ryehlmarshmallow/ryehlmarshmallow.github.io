@@ -1,0 +1,15 @@
+[project]
+name = "hskweb"
+version = "0.1.0"
+description = "Static HSK 3.0 vocabulary and stroke-order trainer for GitHub Pages"
+readme = "README.md"
+authors = [
+    { name = "ryehlmarshmallow", email = "ryehlmarshmallow@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "openpyxl>=3.1.5",
+]
+
+[tool.uv]
+package = false
