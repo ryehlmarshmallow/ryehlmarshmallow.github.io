@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HSK 3.0 — Ôn từ vựng và luyện viết</title>
-  <meta name="description" content="Ôn từ vựng HSK 3.0 theo cấp độ và bài học, kèm luyện viết theo thứ tự nét.">
+  <title>HSK 3.0 — Ôn từ, danh sách và luyện viết</title>
+  <meta name="description" content="Ôn từ vựng HSK 3.0 theo cấp độ và bài học, xem danh sách từ có tìm kiếm, kèm luyện viết theo thứ tự nét.">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#f5f1e8">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -30,6 +30,7 @@
       <nav class="mode-nav" aria-label="Chế độ học">
         <button type="button" class="mode-tab is-active" id="tab-flashcards" data-mode="flashcards" aria-pressed="true">Ôn từ</button>
         <button type="button" class="mode-tab" id="tab-writing" data-mode="writing" aria-pressed="false">Luyện viết</button>
+        <button type="button" class="mode-tab" id="tab-list" data-mode="list" aria-pressed="false">Danh sách</button>
       </nav>
     </div>
   </header>
@@ -51,9 +52,9 @@
 
     <section class="setup" id="setup-panel" hidden aria-labelledby="setup-title">
       <div class="setup-intro">
-        <p class="eyebrow">Thiết lập phiên học</p>
+        <p class="eyebrow" id="setup-eyebrow">Thiết lập phiên học</p>
         <h1 id="setup-title">Ôn từ vựng HSK 3.0</h1>
-        <p class="lede">Chọn cấp độ và phạm vi bài học. Danh sách từ được xáo trộn mỗi lần bắt đầu, và những từ chưa nhớ sẽ được đưa về cuối hàng đợi để học lại.</p>
+        <p class="lede" id="setup-lede">Chọn cấp độ và phạm vi bài học. Danh sách từ được xáo trộn mỗi lần bắt đầu, và những từ chưa nhớ sẽ được đưa về cuối hàng đợi để học lại.</p>
       </div>
 
       <form class="setup-form" id="setup-form" novalidate>
@@ -74,7 +75,7 @@
           </fieldset>
         </div>
 
-        <div class="setup-grid setup-grid-secondary">
+        <div class="setup-grid setup-grid-secondary" id="setup-secondary">
           <fieldset class="field" data-mode-field="flashcards">
             <legend class="field-label">Mặt trước thẻ</legend>
             <div class="segmented" id="front-options" role="group" aria-label="Mặt trước thẻ">
@@ -122,7 +123,7 @@
         <button type="button" class="btn btn-quiet" id="btn-exit">Kết thúc</button>
       </div>
 
-      <div class="session-progress">
+      <div class="session-progress" id="session-progress">
         <div class="progress-head">
           <span id="progress-known">Đã nhớ 0/317</span>
           <span id="progress-detail">Còn 317 từ</span>
@@ -180,6 +181,29 @@
         </div>
         <p class="kbd-hint">Dùng chuột hoặc ngón tay để viết từng nét. Nút “Từ tiếp theo” mở sau khi viết xong hoặc sau khi xem thứ tự nét.</p>
       </article>
+
+      <section class="word-list" id="list-panel" hidden tabindex="-1" aria-label="Danh sách từ vựng">
+        <div class="list-toolbar">
+          <div class="list-search">
+            <label class="visually-hidden" for="list-search">Tìm từ vựng</label>
+            <input class="input" id="list-search" type="search" placeholder="Tìm hán tự, pinyin hoặc nghĩa…" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="segmented list-filter" id="list-filter" role="group" aria-label="Lọc theo trạng thái ghi nhớ">
+            <button type="button" class="seg" data-filter="all" aria-pressed="true">Tất cả</button>
+            <button type="button" class="seg" data-filter="known" aria-pressed="false">Đã nhớ</button>
+            <button type="button" class="seg" data-filter="unknown" aria-pressed="false">Chưa nhớ</button>
+          </div>
+        </div>
+
+        <p class="list-summary" id="list-summary" aria-live="polite"></p>
+
+        <div class="list-groups" id="list-groups"></div>
+
+        <div class="list-empty" id="list-empty" hidden>
+          <p>Không có từ nào khớp với bộ lọc hiện tại.</p>
+          <button type="button" class="btn btn-outline" id="btn-clear-list-filters">Xóa bộ lọc</button>
+        </div>
+      </section>
 
       <div class="completion" id="completion-panel" hidden tabindex="-1">
         <p class="eyebrow" id="completion-eyebrow">Hoàn thành phiên học</p>

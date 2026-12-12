@@ -1,12 +1,13 @@
-# HSK 3.0 — Ôn từ vựng và luyện viết
+# HSK 3.0 — Ôn từ vựng, danh sách và luyện viết
 
-Trang web tĩnh để ôn từ vựng HSK 3.0 (cấp 1–3) và luyện viết chữ Hán theo thứ tự nét. Toàn bộ giao diện bằng tiếng Việt; dữ liệu từ vựng được chuyển từ sổ làm việc Excel sang JSON để phục vụ trang web.
+Trang web tĩnh để ôn từ vựng HSK 3.0 (cấp 1–3), xem danh sách từ và luyện viết chữ Hán theo thứ tự nét. Toàn bộ giao diện bằng tiếng Việt; dữ liệu từ vựng được chuyển từ sổ làm việc Excel sang JSON để phục vụ trang web.
 
 ## Chức năng
 
 - **Ôn từ**: mỗi thẻ chỉ hiện một trong ba thông tin (hán tự, pinyin hoặc nghĩa). Sau khi nhấn “Hiện đáp án”, hai thông tin còn lại được mở. Người học chọn “Đã nhớ” hoặc “Chưa nhớ”; từ chưa nhớ được đưa về cuối hàng đợi để gặp lại trong cùng phiên.
 - **Luyện viết**: dùng [Hanzi Writer](https://hanziwriter.org/) để luyện thứ tự nét. Có ba cách hiển thị: đầy đủ (hán tự, pinyin, nghĩa), chỉ nghĩa, hoặc chỉ pinyin. Với hai chế độ sau, hán tự được giấu để người học tự nhớ mặt chữ.
-- **Phạm vi học**: chọn cấp độ HSK, rồi chọn toàn bộ bài, một bài cụ thể, hoặc cộng dồn từ bài 1 đến một bài bất kỳ.
+- **Danh sách từ**: xem toàn bộ từ của một cấp độ, một bài, hoặc cộng dồn từ bài 1 đến một bài bất kỳ. Danh sách nhóm theo bài, kèm hán tự, pinyin, nghĩa, ví dụ và trạng thái ghi nhớ; có ô tìm kiếm (không cần gõ dấu) và bộ lọc “Đã nhớ / Chưa nhớ”.
+- **Phạm vi học**: chọn cấp độ HSK, rồi chọn toàn bộ bài, một bài cụ thể, hoặc cộng dồn từ bài 1 đến một bài bất kỳ. Phạm vi này áp dụng cho cả ba chế độ.
 - **Xáo trộn**: thứ tự từ được xáo trộn mỗi khi bắt đầu phiên hoặc học lại.
 - **Lưu tiến độ**: cấu hình gần nhất và trạng thái đã nhớ/chưa nhớ được lưu trong `localStorage` của trình duyệt. Không có máy chủ, không có tài khoản.
 

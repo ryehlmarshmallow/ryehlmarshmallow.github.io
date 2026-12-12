@@ -5,10 +5,11 @@
   const SETTINGS_KEY = 'hsk3.settings.v1';
   const PROGRESS_KEY = 'hsk3.progress.v1';
   const CHAR_DATA_BASE = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
-  const MODES = ['flashcards', 'writing'];
+  const MODES = ['flashcards', 'writing', 'list'];
   const FRONT_SIDES = ['hanzi', 'pinyin', 'meaning', 'random'];
   const WRITING_DISPLAYS = ['full', 'meaning', 'pinyin'];
   const SCOPES = ['all', 'single', 'cumulative'];
+  const LIST_FILTERS = ['all', 'known', 'unknown'];
 
   const DEFAULT_SETTINGS = {
     mode: 'flashcards',
@@ -19,6 +20,33 @@
     frontSide: 'hanzi',
     writingDisplay: 'full',
     showOutline: false,
+  };
+
+  const MODE_COPY = {
+    flashcards: {
+      eyebrow: 'Thiết lập phiên học',
+      title: 'Ôn từ vựng HSK 3.0',
+      lede: 'Chọn cấp độ và phạm vi bài học. Danh sách từ được xáo trộn mỗi lần bắt đầu, và những từ chưa nhớ sẽ được đưa về cuối hàng đợi để học lại.',
+      start: 'Bắt đầu ôn từ',
+    },
+    writing: {
+      eyebrow: 'Thiết lập phiên luyện viết',
+      title: 'Luyện viết chữ Hán',
+      lede: 'Chọn cấp độ và phạm vi bài học. Mỗi lượt hiện một từ; bạn viết lại từng chữ Hán theo đúng thứ tự nét và có thể xem mẫu trước khi viết.',
+      start: 'Bắt đầu luyện viết',
+    },
+    list: {
+      eyebrow: 'Thiết lập danh sách',
+      title: 'Danh sách từ vựng HSK 3.0',
+      lede: 'Chọn cấp độ và phạm vi bài để xem danh sách. Từ được nhóm theo bài, kèm hán tự, pinyin, nghĩa, ví dụ và trạng thái ghi nhớ.',
+      start: 'Xem danh sách',
+    },
+  };
+
+  const LIST_STATUS_LABELS = {
+    known: 'Đã nhớ',
+    learning: 'Chưa nhớ',
+    unseen: 'Chưa học',
   };
 
   const FIELD_LABELS = {
@@ -387,15 +415,21 @@
     const mode = state.settings.mode;
     els.tabFlashcards.classList.toggle('is-active', mode === 'flashcards');
     els.tabWriting.classList.toggle('is-active', mode === 'writing');
+    els.tabList.classList.toggle('is-active', mode === 'list');
     els.tabFlashcards.setAttribute('aria-pressed', String(mode === 'flashcards'));
     els.tabWriting.setAttribute('aria-pressed', String(mode === 'writing'));
+    els.tabList.setAttribute('aria-pressed', String(mode === 'list'));
 
     document.querySelectorAll('[data-mode-field]').forEach((field) => {
       field.hidden = field.dataset.modeField !== mode;
     });
+    els.setupSecondary.hidden = mode === 'list';
 
-    els.btnStart.textContent =
-      mode === 'flashcards' ? 'Bắt đầu ôn từ' : 'Bắt đầu luyện viết';
+    const copy = MODE_COPY[mode];
+    els.setupEyebrow.textContent = copy.eyebrow;
+    els.setupTitle.textContent = copy.title;
+    els.setupLede.textContent = copy.lede;
+    els.btnStart.textContent = copy.start;
   }
 
   function updateOutlineButton() {
@@ -439,15 +473,20 @@
   function switchMode(mode) {
     if (!MODES.includes(mode)) return;
     if (state.session) {
-      if (!state.session.completed) {
+      if (state.session.mode === 'list') {
+        if (mode === state.settings.mode) return;
+        endSession(true);
+      } else if (!state.session.completed) {
         showToast('Hãy kết thúc phiên học hiện tại trước khi đổi chế độ.');
         return;
+      } else {
+        endSession(true);
       }
-      endSession(true);
     }
     state.settings.mode = mode;
     saveSettings();
     syncSetupUI();
+    window.scrollTo(0, 0);
   }
 
   /* ---------------------------------------------------------------- *
@@ -464,6 +503,11 @@
 
     saveSettings();
     stopWriters();
+
+    if (state.settings.mode === 'list') {
+      openListView(selection);
+      return;
+    }
 
     const session = {
       mode: state.settings.mode,
@@ -489,6 +533,10 @@
     els.session.hidden = false;
     els.flashcardPanel.hidden = session.mode !== 'flashcards';
     els.writingPanel.hidden = session.mode !== 'writing';
+    els.listPanel.hidden = true;
+    els.listGroups.replaceChildren();
+    els.sessionProgress.hidden = false;
+    els.btnExit.textContent = 'Kết thúc';
 
     els.sessionLevel.textContent = selection.level.label;
     els.sessionScope.textContent = selection.label;
@@ -505,12 +553,47 @@
     }
   }
 
+  function openListView(selection) {
+    state.session = {
+      mode: 'list',
+      level: selection.level,
+      scopeLabel: selection.label,
+      words: selection.words,
+      total: selection.words.length,
+      completed: false,
+      query: '',
+      filter: 'all',
+    };
+
+    els.setupPanel.hidden = true;
+    els.errorPanel.hidden = true;
+    els.completionPanel.hidden = true;
+    els.session.hidden = false;
+    els.flashcardPanel.hidden = true;
+    els.writingPanel.hidden = true;
+    els.listPanel.hidden = false;
+    els.sessionProgress.hidden = true;
+
+    els.sessionLevel.textContent = selection.level.label;
+    els.sessionScope.textContent = selection.label;
+    els.sessionMode.textContent = 'Danh sách';
+    els.btnExit.textContent = 'Quay lại';
+
+    els.listSearch.value = '';
+    setGroupPressed(els.listFilter, 'filter', 'all');
+    renderListView();
+    window.scrollTo(0, 0);
+    els.listPanel.focus({ preventScroll: true });
+    setStatus(`Danh sách ${formatNumber(selection.words.length)} từ.`);
+  }
+
   function endSession(force) {
     if (!state.session) {
       showSetup();
       return;
     }
-    if (!force && !state.session.completed) {
+    const isList = state.session.mode === 'list';
+    if (!force && !isList && !state.session.completed) {
       const confirmed = window.confirm(
         'Kết thúc phiên học hiện tại? Tiến độ đã ghi nhớ vẫn được lưu.',
       );
@@ -523,6 +606,11 @@
     els.completionPanel.hidden = true;
     els.flashcardPanel.hidden = false;
     els.writingPanel.hidden = true;
+    els.listPanel.hidden = true;
+    els.listGroups.replaceChildren();
+    els.listEmpty.hidden = true;
+    els.sessionProgress.hidden = false;
+    els.btnExit.textContent = 'Kết thúc';
     showSetup();
   }
 
@@ -1157,6 +1245,162 @@
   }
 
   /* ---------------------------------------------------------------- *
+   * Vocabulary list
+   * ---------------------------------------------------------------- */
+
+  function listStatus(word) {
+    const entry = progressEntry(word.id);
+    if (!entry) return 'unseen';
+    return entry.status === 'known' ? 'known' : 'learning';
+  }
+
+  function normalizeSearchText(text) {
+    return String(text || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[đĐ]/g, 'd')
+      .toLowerCase();
+  }
+
+  function listSearchTokens(query) {
+    return normalizeSearchText(query).split(/\s+/).filter(Boolean);
+  }
+
+  function matchesListFilters(word, tokens, filter) {
+    const status = listStatus(word);
+    if (filter === 'known' && status !== 'known') return false;
+    if (filter === 'unknown' && status === 'known') return false;
+    if (tokens.length === 0) return true;
+    const haystack = normalizeSearchText(
+      [word.hanzi, word.pinyin, word.meaning, word.example]
+        .filter(Boolean)
+        .join(' '),
+    );
+    return tokens.every((token) => haystack.includes(token));
+  }
+
+  function buildWordTable(words, lessonNumber) {
+    const table = document.createElement('table');
+    table.className = 'word-table';
+
+    const caption = document.createElement('caption');
+    caption.className = 'visually-hidden';
+    caption.textContent = `Danh sách từ vựng bài ${lessonNumber}`;
+    table.append(caption);
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    ['Hán tự', 'Pinyin', 'Nghĩa', 'Trạng thái'].forEach((label) => {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = label;
+      headRow.append(th);
+    });
+    thead.append(headRow);
+
+    const tbody = document.createElement('tbody');
+    words.forEach((word) => {
+      const status = listStatus(word);
+      const row = document.createElement('tr');
+      row.dataset.status = status;
+
+      const hanziCell = document.createElement('td');
+      const hanzi = document.createElement('span');
+      hanzi.className = 'word-hanzi';
+      hanzi.lang = 'zh-Hans';
+      hanzi.textContent = word.hanzi;
+      hanziCell.append(hanzi);
+
+      const pinyinCell = document.createElement('td');
+      pinyinCell.className = 'word-pinyin';
+      pinyinCell.textContent = word.pinyin;
+
+      const meaningCell = document.createElement('td');
+      meaningCell.className = 'word-meaning';
+      const meaning = document.createElement('span');
+      meaning.textContent = word.meaning;
+      meaningCell.append(meaning);
+      if (word.example) {
+        const example = document.createElement('span');
+        example.className = 'word-example';
+        example.lang = 'zh-Hans';
+        example.textContent = word.example;
+        meaningCell.append(example);
+      }
+
+      const statusCell = document.createElement('td');
+      statusCell.className = 'word-status';
+      const pill = document.createElement('span');
+      pill.className = `status-pill is-${status}`;
+      pill.textContent = LIST_STATUS_LABELS[status];
+      statusCell.append(pill);
+
+      row.append(hanziCell, pinyinCell, meaningCell, statusCell);
+      tbody.append(row);
+    });
+
+    table.append(thead, tbody);
+    return table;
+  }
+
+  function renderListView() {
+    const session = state.session;
+    if (!session || session.mode !== 'list') return;
+
+    const tokens = listSearchTokens(session.query);
+    const visible = session.words.filter((word) =>
+      matchesListFilters(word, tokens, session.filter),
+    );
+    const knownInRange = session.words.filter(
+      (word) => listStatus(word) === 'known',
+    ).length;
+
+    els.listSummary.textContent =
+      visible.length === session.total
+        ? `${formatNumber(session.total)} từ · ${formatNumber(knownInRange)} từ đã nhớ.`
+        : `Hiển thị ${formatNumber(visible.length)}/${formatNumber(session.total)} từ · ${formatNumber(knownInRange)} từ đã nhớ trong phạm vi.`;
+
+    els.listGroups.replaceChildren();
+    els.listEmpty.hidden = visible.length > 0;
+    els.listGroups.hidden = visible.length === 0;
+    if (visible.length === 0) return;
+
+    const grouped = new Map();
+    visible.forEach((word) => {
+      if (!grouped.has(word.lesson)) grouped.set(word.lesson, []);
+      grouped.get(word.lesson).push(word);
+    });
+
+    const fragment = document.createDocumentFragment();
+    Array.from(grouped.keys())
+      .sort((a, b) => a - b)
+      .forEach((lessonNumber) => {
+        const words = grouped.get(lessonNumber);
+        const known = words.filter((word) => listStatus(word) === 'known').length;
+
+        const section = document.createElement('section');
+        section.className = 'word-group';
+
+        const head = document.createElement('div');
+        head.className = 'word-group-head';
+        const heading = document.createElement('h3');
+        heading.textContent = `Bài ${lessonNumber}`;
+        const meta = document.createElement('span');
+        meta.className = 'word-group-meta';
+        meta.textContent = `${formatNumber(words.length)} từ · ${formatNumber(known)} đã nhớ`;
+        head.append(heading, meta);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'word-table-wrap';
+        wrap.append(buildWordTable(words, lessonNumber));
+
+        section.append(head, wrap);
+        fragment.append(section);
+      });
+    els.listGroups.append(fragment);
+  }
+
+  /* ---------------------------------------------------------------- *
    * Events
    * ---------------------------------------------------------------- */
 
@@ -1165,6 +1409,10 @@
     els.errorPanel = document.getElementById('error-panel');
     els.btnReload = document.getElementById('btn-reload');
     els.setupPanel = document.getElementById('setup-panel');
+    els.setupEyebrow = document.getElementById('setup-eyebrow');
+    els.setupTitle = document.getElementById('setup-title');
+    els.setupLede = document.getElementById('setup-lede');
+    els.setupSecondary = document.getElementById('setup-secondary');
     els.levelOptions = document.getElementById('level-options');
     els.scopeOptions = document.getElementById('scope-options');
     els.scopeDetail = document.getElementById('scope-detail');
@@ -1179,12 +1427,14 @@
 
     els.tabFlashcards = document.getElementById('tab-flashcards');
     els.tabWriting = document.getElementById('tab-writing');
+    els.tabList = document.getElementById('tab-list');
 
     els.session = document.getElementById('session');
     els.sessionLevel = document.getElementById('session-level');
     els.sessionScope = document.getElementById('session-scope');
     els.sessionMode = document.getElementById('session-mode');
     els.btnExit = document.getElementById('btn-exit');
+    els.sessionProgress = document.getElementById('session-progress');
     els.progressKnown = document.getElementById('progress-known');
     els.progressDetail = document.getElementById('progress-detail');
     els.progressFill = document.getElementById('progress-fill');
@@ -1215,6 +1465,14 @@
     els.btnRetry = document.getElementById('btn-retry');
     els.btnWritingAgain = document.getElementById('btn-writing-again');
     els.btnWritingNext = document.getElementById('btn-writing-next');
+
+    els.listPanel = document.getElementById('list-panel');
+    els.listSearch = document.getElementById('list-search');
+    els.listFilter = document.getElementById('list-filter');
+    els.listSummary = document.getElementById('list-summary');
+    els.listGroups = document.getElementById('list-groups');
+    els.listEmpty = document.getElementById('list-empty');
+    els.btnClearListFilters = document.getElementById('btn-clear-list-filters');
 
     els.completionPanel = document.getElementById('completion-panel');
     els.completionEyebrow = document.getElementById('completion-eyebrow');
@@ -1294,6 +1552,35 @@
 
     els.tabFlashcards.addEventListener('click', () => switchMode('flashcards'));
     els.tabWriting.addEventListener('click', () => switchMode('writing'));
+    els.tabList.addEventListener('click', () => switchMode('list'));
+
+    els.listSearch.addEventListener('input', () => {
+      const session = state.session;
+      if (!session || session.mode !== 'list') return;
+      session.query = els.listSearch.value;
+      renderListView();
+    });
+
+    els.listFilter.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-filter]');
+      if (!button || !LIST_FILTERS.includes(button.dataset.filter)) return;
+      const session = state.session;
+      if (!session || session.mode !== 'list') return;
+      session.filter = button.dataset.filter;
+      setGroupPressed(els.listFilter, 'filter', session.filter);
+      renderListView();
+    });
+
+    els.btnClearListFilters.addEventListener('click', () => {
+      const session = state.session;
+      if (!session || session.mode !== 'list') return;
+      session.query = '';
+      session.filter = 'all';
+      els.listSearch.value = '';
+      setGroupPressed(els.listFilter, 'filter', 'all');
+      renderListView();
+      els.listSearch.focus();
+    });
 
     els.btnResetProgress.addEventListener('click', () => {
       if (!window.confirm('Xóa toàn bộ tiến độ đã lưu trên trình duyệt này?')) return;
